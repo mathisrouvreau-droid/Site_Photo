@@ -5,3 +5,7 @@ analytics/.wrangler/
 analytics/.dev.vars
 analytics/MOT-DE-PASSE.txt
 analytics/package-lock.json.bak
+
+# Cloudflare (site)
+dist/
+.wrangler/

@@ -40,9 +40,13 @@ CROPS = {
     "materiel": (0, 400, 1940, 1385),
 }
 
-LARGE = 2000          # côté long max de la grande version
-SMALL_W, SMALL_H = 900, 1350   # boîte max de la version grille
-Q_LARGE, Q_SMALL = 82, 78
+# Qualité : relevée en décembre 2026 (hébergement Cloudflare : pas de limite de trafic, cache mondial).
+# Anciennes valeurs : 2000 px / 82 pour la grande version, 900x1350 / 78 pour la grille.
+# Si tu changes ces valeurs, change aussi celles de js/admin-photos.js (mêmes réglages), puis : python tools/optimize_images.py --force
+LARGE = 2560          # côté long max de la grande version
+SMALL_W, SMALL_H = 1000, 1500  # boîte max de la version grille
+Q_LARGE, Q_SMALL = 88, 82
+FORCE = "--force" in sys.argv   # régénère toutes les versions web, même celles déjà à jour
 
 SRGB = ImageCms.createProfile("sRGB")
 
@@ -71,8 +75,8 @@ def process(src, cat):
     large_p = os.path.join(out_dir, stem + ".webp")
     small_p = os.path.join(out_dir, stem + "_s.webp")
 
-    fresh = all(os.path.exists(p) and os.path.getmtime(p) >= os.path.getmtime(src)
-                for p in (large_p, small_p))
+    fresh = not FORCE and all(os.path.exists(p) and os.path.getmtime(p) >= os.path.getmtime(src)
+                              for p in (large_p, small_p))
     if fresh:
         with Image.open(small_p) as sm:
             sw, sh = sm.size
@@ -90,11 +94,11 @@ def process(src, cat):
 
         big = im.copy()
         big.thumbnail((LARGE, LARGE), Image.LANCZOS)
-        big.save(large_p, "WEBP", quality=Q_LARGE, method=5)
+        big.save(large_p, "WEBP", quality=Q_LARGE, method=6)
 
         small = im.copy()
         small.thumbnail((SMALL_W, SMALL_H), Image.LANCZOS)
-        small.save(small_p, "WEBP", quality=Q_SMALL, method=5)
+        small.save(small_p, "WEBP", quality=Q_SMALL, method=6)
 
     return dict(cat=cat, stem=stem, w=small.width, h=small.height,
                 lw=big.width, lh=big.height, series=series_of(cat, stem), fresh=False)

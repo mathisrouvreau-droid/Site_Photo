@@ -1,0 +1,13 @@
+{
+	// MR VISUALS — le site (fichiers statiques du dossier dist/ + petit Worker pour « / » et les 404).
+	// Le compteur de visites est un autre Worker : voir analytics/wrangler.toml.
+	"name": "mrvisuals-site",
+	"main": "site-worker/index.js",
+	"compatibility_date": "2025-09-01",
+	"assets": {
+		"directory": "./dist",
+		"binding": "ASSETS",
+		// on garde exactement les adresses actuelles (/gallery.html…) : aucune redirection automatique de Cloudflare
+		"html_handling": "none"
+	}
+}

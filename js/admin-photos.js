@@ -31,8 +31,8 @@
     var CAT_LABEL = {};
     CATS.forEach(function (c) { CAT_LABEL[c.key] = c.label; });
 
-    var LARGE = 2000, SMALL_W = 900, SMALL_H = 1350;   // mêmes tailles que tools/optimize_images.py
-    var Q_LARGE = 0.82, Q_SMALL = 0.78;
+    var LARGE = 2560, SMALL_W = 1000, SMALL_H = 1500;   // mêmes tailles que tools/optimize_images.py
+    var Q_LARGE = 0.88, Q_SMALL = 0.82;
     var MAX_FILES = 30, MAX_BYTES = 80 * 1024 * 1024;
     var HAND_PAGES = ['index.html', 'about.html', 'contact.html'];   // pages écrites à la main qui montrent des photos précises
 

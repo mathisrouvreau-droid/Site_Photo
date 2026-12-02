@@ -278,9 +278,13 @@
         img.src = rel;
         var tried = false;
         img.addEventListener('error', function () {
-            if (tried) return;            // pas encore publiée par GitHub Pages : on prend la copie du dépôt
+            if (tried) return;            // pas encore publiée sur le site : on lit la copie du dépôt avec la clé GitHub (marche aussi si le dépôt est privé)
             tried = true;
-            img.src = 'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + BRANCH + '/' + rel;
+            fetch(API + '/contents/' + rel.split('/').map(encodeURIComponent).join('/') + '?ref=' + encodeURIComponent(BRANCH),
+                { headers: headers('application/vnd.github.raw+json'), cache: 'no-store' })
+                .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+                .then(function (b) { img.src = URL.createObjectURL(b); })
+                .catch(function () { /* pas d'aperçu disponible : la vignette reste vide */ });
         });
         return img;
     }

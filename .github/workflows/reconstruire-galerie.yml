@@ -3,7 +3,7 @@
 #
 # C'est ce que déclenche la page d'administration quand tu ajoutes ou retires une photo :
 # elle modifie le manifeste, ce robot régénère les pages (mêmes scripts que sur ton ordinateur),
-# puis GitHub Pages publie le résultat. Compte 1 à 3 minutes.
+# puis Cloudflare publie le résultat (il se déclenche tout seul à chaque nouveau commit sur « main »). Compte 1 à 3 minutes.
 #
 # Pour le lancer à la main : onglet « Actions » du dépôt → « Reconstruire la galerie » → « Run workflow ».
 name: Reconstruire la galerie
@@ -17,7 +17,6 @@ on:
 
 permissions:
   contents: write
-  pages: write
 
 concurrency:
   group: reconstruire-galerie
@@ -57,8 +56,6 @@ jobs:
           PY
 
       - name: Publier les pages reconstruites
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "mrvisuals-bot"
           git config user.email "mrvisuals-bot@users.noreply.github.com"
@@ -66,11 +63,9 @@ jobs:
           if git diff --cached --quiet; then
             echo "Rien à publier : les pages sont déjà à jour."
           else
-            # pas de « [skip ci] » ici : cela pourrait aussi empêcher GitHub Pages de publier.
+            # pas de « [skip ci] » ici : cela pourrait aussi empêcher Cloudflare de publier.
             # Pas de boucle possible : ce robot ne se relance que si images/web/manifest.json change.
             git commit -m "Galerie reconstruite automatiquement"
             git pull --rebase origin main
             git push origin main
-            # on demande aussi la publication à GitHub Pages (au cas où elle ne partirait pas toute seule)
-            gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || echo "Publication déjà en cours."
           fi

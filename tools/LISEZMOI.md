@@ -11,7 +11,7 @@ Page privée `admin.html`, onglet **Photos** (raccourci caché : triple-clic sur
 - **Retirer** : cocher les photos puis « Retirer du site ». Une photo utilisée sur une page écrite à la main (accueil, À propos, Contact) est refusée : demander son remplacement par le code.
 - **Décrire** : « Modifier la description » sous chaque photo.
 
-Comment ça marche : l'admin enregistre les fichiers et la liste `images/web/manifest.json` dans GitHub (avec une clé personnelle à créer une seule fois, gardée uniquement dans le navigateur). Le robot `.github/workflows/reconstruire-galerie.yml` relance `build_gallery.py` et `build_collections.py`, met à jour les compteurs de l'accueil et de À propos, puis GitHub Pages publie : 1 à 3 minutes. Le robot enregistre aussi la date de dernière mise à jour dans `images/web/build-info.json`.
+Comment ça marche : l'admin enregistre les fichiers et la liste `images/web/manifest.json` dans GitHub (avec une clé personnelle à créer une seule fois, gardée uniquement dans le navigateur). Le robot `.github/workflows/reconstruire-galerie.yml` relance `build_gallery.py` et `build_collections.py`, met à jour les compteurs de l'accueil et de À propos, puis Cloudflare publie le site : 1 à 3 minutes. Le robot enregistre aussi la date de dernière mise à jour dans `images/web/build-info.json`.
 
 À savoir en travaillant sur l'ordinateur :
 - **toujours faire `git pull` avant de modifier quoi que ce soit** : le robot et l'admin ajoutent des « sauvegardes » dans GitHub ;
@@ -55,14 +55,28 @@ Ce petit serveur n'est visible que depuis ton ordinateur et refuse les dossiers 
 
 Les polices (Cormorant Garamond, Outfit) sont hébergées dans `fonts/` : aucun appel à Google. Pour les changer, modifier `tools/fetch_fonts.py` puis le relancer.
 
-## Nom de domaine
+## Hébergement (Cloudflare) et nom de domaine
 
-Le site est en ligne sur **https://mrvisuals.fr** (nom de domaine OVH, DNS vers GitHub Pages, fichier `CNAME` à la racine du dépôt : ne pas le supprimer).
+Le site est en ligne sur **https://mrvisuals.fr**. Il est hébergé par **Cloudflare** (gratuit) ; le nom de domaine reste chez OVH (Cloudflare ne gère pas les `.fr`), seuls ses serveurs de noms pointent vers Cloudflare, qui gère aussi la zone DNS (enregistrements de la messagerie OVH compris : ne pas les supprimer).
+
+Comment le site est publié :
+- le dépôt GitHub `Site_Photo` (privé) contient tout : code, photos web, originaux. Chaque nouveau commit sur `main` déclenche un build chez Cloudflare (Workers & Pages → `mrvisuals-site` → Deployments) ;
+- ce build lance `node tools/build_site.mjs`, qui assemble le dossier `dist/` : **seul ce que le site utilise** est publié (pages, css, js, polices, vidéos, `images/web`, `images/brand`, `images/og`). Les originaux en pleine résolution (`images/golf`…), `tools/`, `analytics/` et `.github/` ne sont jamais publiés. Le script s'arrête avec une erreur si une page référence un fichier absent : l'ancienne version reste alors en ligne ;
+- puis `npx wrangler deploy` met en ligne `dist/` avec `wrangler.jsonc` et `site-worker/index.js` (page d'accueil `/`, redirection de `/gallery` vers `/gallery.html`, vraie page 404). Les adresses des pages gardent leur `.html` (`html_handling: "none"`), pour ne pas changer les adresses connues de Google ;
+- `site-worker/_headers` règle le cache (photos 1 jour, polices 30 jours) et la sécurité (X-Frame-Options, etc.) ;
+- `www.mrvisuals.fr` est redirigé vers `mrvisuals.fr` par une règle de redirection Cloudflare (Rules → Redirect Rules).
+
+Voir le site tel que Cloudflare le sert, sur l'ordinateur : `node tools/build_site.mjs`, puis `cd analytics && npx wrangler dev --config ../wrangler.jsonc --port 8790` et ouvrir http://127.0.0.1:8790.
+
+Si le dossier publié est incomplet ou si un build échoue : le journal est dans Cloudflare (Deployments → Build history). Un build qui échoue ne change rien au site en ligne.
+
+Qualité des photos web : grande version 2560 px (qualité 88), grille 1000×1500 (qualité 82), réglées en haut de `optimize_images.py` et dans `js/admin-photos.js` (à garder identiques). Pour tout régénérer depuis les originaux : `python tools/optimize_images.py --force`.
+
 Pour changer un jour d'adresse, une seule commande met à jour toutes les adresses (pages, plan du site, données structurées) :
 ```
 python tools/set_domain.py https://mrvisuals.fr https://nouvelle-adresse.fr
 ```
-Pense ensuite à ajouter la nouvelle adresse dans `analytics/wrangler.toml` (`ALLOWED_ORIGINS`) puis `npx wrangler deploy` (sinon le compteur de visites ne reçoit plus rien), et à mettre à jour le fichier `CNAME`.
+Pense ensuite à ajouter la nouvelle adresse dans `analytics/wrangler.toml` (`ALLOWED_ORIGINS`) puis `npx wrangler deploy` (sinon le compteur de visites ne reçoit plus rien), et à brancher le nouveau domaine sur le Worker `mrvisuals-site` dans Cloudflare.
 Les nombres de photos affichés à la main sur l'accueil et la page À propos (39, 6, 3, 2, 9) sont à mettre à jour si besoin.
 
 ## Vidéos

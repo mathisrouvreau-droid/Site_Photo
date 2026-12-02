@@ -3,12 +3,12 @@
    Ajouter, retirer et décrire les photos de la galerie, depuis le navigateur.
 
    Comment ça marche
-   - les photos sont réduites ici, dans le navigateur (WebP : grande version 2000 px + vignette), comme le fait
+   - les photos sont réduites ici, dans le navigateur (WebP : grande version 2560 px + vignette), comme le fait
      tools/optimize_images.py sur l'ordinateur ;
    - elles sont envoyées dans le dépôt GitHub (une seule « sauvegarde » avec la liste mise à jour,
      images/web/manifest.json) grâce à une clé d'accès personnelle, gardée uniquement dans ce navigateur ;
    - GitHub reconstruit alors la galerie, les pages de collection et le plan du site
-     (.github/workflows/reconstruire-galerie.yml) et publie le site : 1 à 3 minutes.
+     (.github/workflows/reconstruire-galerie.yml), puis Cloudflare publie le site : 1 à 3 minutes.
 
    Tout texte venant du réseau est inséré via textContent (jamais innerHTML).
    ============================================ */
